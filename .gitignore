@@ -1,0 +1,8 @@
+*~
+*.elf
+*.bin
+*.hex
+*.dis
+*.map
+EVT/
+compile_commands.json
