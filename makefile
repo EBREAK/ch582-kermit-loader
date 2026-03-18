@@ -59,6 +59,8 @@ CFLAGS += \
 SRCS += \
 	debug.c \
 	uart.c \
+	kermit.c \
+	kermit_test.c \
 	main.c \
 
 CFLAGS += \
