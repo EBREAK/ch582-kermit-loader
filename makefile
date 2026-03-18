@@ -58,6 +58,7 @@ CFLAGS += \
 
 SRCS += \
 	debug.c \
+	uart.c \
 	main.c \
 
 CFLAGS += \

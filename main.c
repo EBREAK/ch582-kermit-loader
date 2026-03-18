@@ -1,6 +1,7 @@
 #include "config.h"
 #include "HAL.h"
 #include "debug.h"
+#include "uart.h"
 
 __attribute__((aligned(4))) uint32_t MEM_BUF[BLE_MEMHEAP_SIZE / 4];
 
@@ -10,6 +11,7 @@ void Main_Circulation()
 {
 	while (1) {
 		TMOS_SystemProcess();
+		uart_task();
 	}
 }
 
@@ -32,5 +34,6 @@ int main(void)
 	HAL_Init();
 	GAPRole_PeripheralInit();
 	debug_puts("CH582 KERMIT BOOTLOADER\r\n");
+	uart_init();
 	Main_Circulation();
 }
