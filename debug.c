@@ -1,4 +1,5 @@
 #include "CH58x_common.h"
+#include "debug.h"
 
 void debug_putc(int c)
 {
@@ -17,4 +18,17 @@ void debug_putnhex(int num, int width)
 		debug_putc(num2hex_lut[(num >> ((width - 1) * 4)) & 0xF]);
 		width -= 1;
 	}
+}
+
+void debug_assert(char *msg, int line, bool expr)
+{
+	if (!expr) {
+		debug_puts("ASSERT FAILED ");
+		debug_puts(msg);
+		debug_putc(' ');
+		debug_puthex(line);
+		debug_cr();
+		while(1);
+	}
+	return;
 }
