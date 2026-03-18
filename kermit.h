@@ -11,7 +11,12 @@
  */
 
 #include "debug.h"
-#define kermit_assert(expr) do { debug_assert(__func__, __LINE__, (expr)); } while(0);
+#define kermit_assert(expr)                               \
+	do {                                              \
+		debug_assert(__func__, __LINE__, (expr)); \
+	} while (0);
+
+#define KERMIT_WINSIZE 4
 
 #ifndef kermit_assert
 #define kermit_assert assert

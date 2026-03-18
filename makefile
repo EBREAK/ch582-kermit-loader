@@ -61,6 +61,7 @@ SRCS += \
 	uart.c \
 	kermit.c \
 	kermit_test.c \
+	kr.c \
 	main.c \
 
 CFLAGS += \

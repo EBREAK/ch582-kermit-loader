@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "uart.h"
 #include "kermit.h"
+#include "kr.h"
 
 __attribute__((aligned(4))) uint32_t MEM_BUF[BLE_MEMHEAP_SIZE / 4];
 
@@ -37,5 +38,6 @@ int main(void)
 	debug_puts("CH582 KERMIT BOOTLOADER\r\n");
 	//kermit_selftest(); // REQUIRE A LOT OF FLASH
 	uart_init();
+	kr_init();
 	Main_Circulation();
 }

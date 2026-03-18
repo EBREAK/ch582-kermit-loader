@@ -1,5 +1,8 @@
 #include "config.h"
 #include "uart.h"
+#include "kermit.h"
+#include "kr.h"
+
 
 static int uart1_trig_bytes = 4;
 
@@ -13,10 +16,13 @@ struct fifo8 uart1_rxfifo = {
 
 void uart_task(void)
 {
+	struct kermit_context *kctx = &kctx_iap;
 	uint8_t c;
 	if (fifo8_pop(&uart1_rxfifo, &c)) {
 		// LINK ECHO FOR TEST
-		UART1_SendByte(c);
+		//UART1_SendByte(c);
+		kermit_handle_char(kctx, c);
+		kermit_handle_rxpkt(kctx);
 	}
 }
 
