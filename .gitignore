@@ -6,3 +6,4 @@
 *.map
 EVT/
 compile_commands.json
+rand*B
