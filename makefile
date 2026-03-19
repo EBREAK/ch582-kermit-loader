@@ -61,6 +61,8 @@ SRCS += \
 	uart.c \
 	kermit.c \
 	kermit_test.c \
+	crc.c \
+	bootloader.c \
 	kr.c \
 	main.c \
 

@@ -1,6 +1,7 @@
 #include "config.h"
 #include "HAL.h"
 #include "debug.h"
+#include "bootloader.h"
 #include "uart.h"
 #include "kermit.h"
 #include "kr.h"
@@ -14,6 +15,7 @@ void Main_Circulation()
 	while (1) {
 		TMOS_SystemProcess();
 		uart_task();
+		bootloader_task();
 	}
 }
 
@@ -30,6 +32,43 @@ int main(void)
 	GPIOA_SetBits(bTXD1);
 	GPIOA_ModeCfg(bTXD1, GPIO_ModeOut_PP_5mA);
 	UART1_DefInit();
+	GPIOB_ModeCfg(GPIO_Pin_18, GPIO_ModeIN_PU);
+	debug_puts("APP1 FW SIZE: ");
+	debug_puthex(fw_hdr_fw_size_get(APP1_BASE));
+	debug_cr();
+	debug_puts("APP1 FW CRC: ");
+	debug_puthex(fw_hdr_crc_get(APP1_BASE));
+	debug_putc(' ');
+	debug_puthex(fw_hdr_crc_gen(APP1_BASE));
+	debug_cr();
+	uint32_t boot_btn = 0;
+	int i = 0;
+	while (i < 32) {
+		i += 1;
+		boot_btn <<= 1;
+		boot_btn |= !!(GPIOB_ReadPortPin(GPIO_Pin_18));
+		DelayMs(1);
+	}
+	debug_puts("BOOT BTN: ");
+	debug_puthex(boot_btn);
+	debug_cr();
+	if (boot_btn == 0) {
+		debug_puts("BOOT BTN IS PRESSED\r\n");
+		goto iap;
+	}
+	if ((fw_hdr_fw_size_get(APP1_BASE) > APP1_SIZE) ||
+	    (fw_hdr_fw_size_get(APP1_BASE) == 0)) {
+		debug_puts("APP1 INVALID FW SIZE\r\n");
+		goto iap;
+	}
+	if (fw_hdr_crc_chk(APP1_BASE) == false) {
+		debug_puts("APP1 INVALID CRC\r\n");
+		goto iap;
+	}
+	int (*app)(void);
+	app = (void *)APP1_BASE;
+	return app();
+iap:
 	CH58X_BLEInit();
 	debug_puts((char *)VER_LIB);
 	debug_cr();

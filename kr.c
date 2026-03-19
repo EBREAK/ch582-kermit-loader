@@ -5,8 +5,6 @@
 
 #include "CH58x_common.h"
 
-
-
 struct kermit_context kctx_iap = KERMIT_INIT(KERMIT_ROLE_RECV);
 
 __aligned(4) uint8_t flash_pbuf[4096]; // BLOCK SIZE
@@ -43,8 +41,7 @@ bool iap_flash_commit(void)
 		// SKIP FLASH CONTENT IS SAME
 		goto done;
 	}
-	if (FLASH_ROM_ERASE(flash_paddr, sizeof(flash_pbuf)) != SUCCESS)
-	{
+	if (FLASH_ROM_ERASE(flash_paddr, sizeof(flash_pbuf)) != SUCCESS) {
 		return false;
 	}
 	if (FLASH_ROM_WRITE(flash_paddr, flash_pbuf, sizeof(flash_pbuf)) !=
@@ -101,10 +98,35 @@ static void kermit_eof_cb(struct kermit_context *kctx)
 			return;
 		}
 	}
+	if (fw_hdr_crc_chk(APP1_BASE) == false) {
+		kermit_error(kctx, "CRC CHECK FAILED");
+		return;
+	}
 
-        kermit_ack(kctx, kctx->lseqn);
-        kctx->lseqn = (kctx->lseqn + 1) & KERMIT_SEQ_MASK;
-        return;
+	kermit_ack(kctx, kctx->lseqn);
+	kctx->lseqn = (kctx->lseqn + 1) & KERMIT_SEQ_MASK;
+	return;
+}
+
+static void kermit_break_cb(struct kermit_context *kctx)
+{
+	kermit_ack(kctx, kctx->lseqn);
+	next_reboot_time = TMOS_GetSystemClock() + (3600);
+	return;
+}
+
+static void kermit_error_cb(struct kermit_context *kctx)
+{
+	char *msg;
+	int msglen;
+	msg = (char *)&kctx->buf[KERMIT_DATA];
+	msglen = kermit_decode_buf(
+		(uint8_t *)msg, kermit_datalen_get(kctx->buf), (uint8_t *)msg);
+	msg[msglen] = '\0';
+	debug_puts("KERMIT ERROR: ");
+	debug_puts(msg);
+	debug_cr();
+	return;
 }
 
 void kr_init(void)
@@ -114,4 +136,6 @@ void kr_init(void)
 	kctx->fhdr_cb = kermit_fhdr_cb;
 	kctx->data_cb = kermit_data_cb;
 	kctx->eof_cb = kermit_eof_cb;
+	kctx->break_cb = kermit_break_cb;
+	kctx->error_cb = kermit_error_cb;
 }
