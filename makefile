@@ -4,7 +4,7 @@ OD = $(CROSS_COMPILE)objdump
 OC = $(CROSS_COMPILE)objcopy
 SZ = $(CROSS_COMPILE)size
 
-FW_NAME ?= fw
+FW_NAME ?= boot
 
 CH583_SDK ?= ./EVT/EXAM/
 
