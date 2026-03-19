@@ -9,4 +9,4 @@ extern void debug_putnhex(int num, int width);
 extern void debug_assert(char *msg, int line, bool expr);
 
 #define debug_cr() debug_puts("\r\n")
-#define debug_puthex(x) debug_putnhex((x), sizeof(x))
+#define debug_puthex(x) debug_putnhex((x), sizeof(x) * 2)
