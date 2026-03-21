@@ -72,6 +72,32 @@ UPGRADE DONE: MCU REBOOT
 
 UPGRADE FAILED: MCU SEND KERMIT ERROR PACKET
 
+*** HIDRAW2SER
+
+A SIMPLE TOOL CONVERT HID TO SERIAL PORT:
+
+#+BEGIN_SRC
+  cd ch582-kermit-loader
+  cd host
+  make
+  socat -d -d EXEC:./hidraw2ser.exe,pty,rawer pty
+#+END_SRC
+
+THEN USE KERMIT CONNECT IT
+
+*** USBVEND2SER
+
+A SIMPLE TOOL CONVERT USB VENDOR CLASS TO SERIAL PORT:
+
+#+BEGIN_SRC
+  cd ch582-kermit-loader
+  cd host
+  make
+  socat -d -d EXEC:./usbvend2ser.exe,pty,rawer pty
+#+END_SRC
+
+THEN USE KERMIT CONNECT IT
+
 ** APP FW HEADER
 
 #+BEGIN_SRC shell
