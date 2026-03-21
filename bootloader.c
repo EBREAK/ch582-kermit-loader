@@ -62,7 +62,7 @@ uint16_t fw_hdr_crc_gen(uint32_t base)
 
 bool fw_hdr_crc_chk(uint32_t base)
 {
-	return fw_hdr_crc_get(base) + fw_hdr_crc_gen(base);
+	return (fw_hdr_crc_get(base) == fw_hdr_crc_gen(base));
 }
 
 
