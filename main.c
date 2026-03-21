@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "bootloader.h"
 #include "uart.h"
+#include "usbdev.h"
 #include "kermit.h"
 #include "kr.h"
 
@@ -15,6 +16,7 @@ void Main_Circulation()
 	while (1) {
 		TMOS_SystemProcess();
 		uart_task();
+		usbdev_task();
 		bootloader_task();
 	}
 }
@@ -77,6 +79,10 @@ iap:
 	debug_puts("CH582 KERMIT BOOTLOADER\r\n");
 	//kermit_selftest(); // REQUIRE A LOT OF FLASH
 	uart_init();
+	debug_puts("UART INIT OK\r\n");
+	usbdev_init();
+	debug_puts("USBDEV INIT OK\r\n");
 	kr_init();
+	debug_puts("KERMIT RECV READY\r\n");
 	Main_Circulation();
 }

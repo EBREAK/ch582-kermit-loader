@@ -1,5 +1,6 @@
 #include "kr.h"
 #include "uart.h"
+#include "usbdev.h"
 #include "bootloader.h"
 #include "config.h"
 
@@ -14,6 +15,7 @@ uint32_t flash_paddr = 0xFFFFFFFF;
 void kr_link_send(uint8_t *buf, uint8_t len)
 {
 	UART1_SendString(buf, len);
+	usbdev_acm_send(buf, len);
 }
 
 static void kermit_fhdr_cb(struct kermit_context *kctx)

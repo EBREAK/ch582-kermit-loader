@@ -59,6 +59,7 @@ CFLAGS += \
 SRCS += \
 	debug.c \
 	uart.c \
+	usbdev.c \
 	kermit.c \
 	kermit_test.c \
 	crc.c \
