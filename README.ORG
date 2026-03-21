@@ -1,0 +1,79 @@
+* CH582 KERMIT LOADER
+
+UPGRADE CH582 MCU USE KERMIT PROTOCL
+
+** LINK SUPPORT
+
+- UART
+- USB DEV CDC ACM
+
+** LINK TODO
+
+- USB DEV HID
+
+- BLE SPP
+
+** SDK SETUP
+
+#+BEGIN_SRC shell
+  cd ch582-kermit-loader
+  unzip /path/to/CH583EVT.ZIP
+  make patch
+#+END_SRC
+
+** BUILD
+
+#+BEGIN_SRC shell
+  make
+#+END_SRC
+
+
+** FLASH
+
+#+BEGIN_SRC shell
+  make flash-ble-stack
+  make flash
+#+END_SRC
+
+** APP UPGRADE
+
+CONNECT PB18 TO GND, THEN RESET THE MCU
+
+START KERMIT:
+
+#+BEGIN_SRC
+  set line /dev/tty???
+  set speed 115200
+  set carrier-watch off
+  robust
+  send app.bin
+#+END_SRC
+
+UPGRADE DONE: MCU REBOOT
+
+UPGRADE FAILED: MCU SEND KERMIT ERROR PACKET
+
+** APP FW HEADER
+
+#+BEGIN_SRC shell
+  APP.BIN:
+  0x8000: JUMP INSTRUCTION
+  0x8004: FW HDR: FIRMWARE SIZE(BYTES)
+  0x8008: FW HDR: FIRMWARE CRC16-CCITT
+#+END_SRC
+
+https://github.com/EBREAK/ch582-cdc-acm/blob/master/host/mkhdr.c
+
+https://github.com/EBREAK/ch582-cdc-acm/blob/master/startup_CH583.S
+
+https://github.com/EBREAK/ch582-cdc-acm/blob/master/Link.ld
+
+** APP EXAMPLE
+
+THESE PROJECT USE THIS BOOTLOADER:
+
+https://github.com/ebreak/ch582-cdc-acm
+
+** LICENSE
+
+MIT
