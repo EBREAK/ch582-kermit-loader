@@ -2,9 +2,15 @@
 #include "uart.h"
 #include "usbdev.h"
 #include "bootloader.h"
+#include "crc.h"
 #include "config.h"
 
 #include "CH58x_common.h"
+
+#ifndef FLASH_KEY
+#define FLASH_KEY "CH582.UART.I2CDEV.SPIDEV.USBDEV.USBHOST.BLECENT.BLEPERI"
+#warning "DONT USE DEFAULT FLASH KEY"
+#endif
 
 struct kermit_context kctx_iap = KERMIT_INIT(KERMIT_ROLE_RECV);
 
@@ -36,30 +42,66 @@ static void kermit_fhdr_cb(struct kermit_context *kctx)
 	return;
 }
 
+void aes_key_regenerate(char *str, uint32_t seed0, uint16_t seed1, uint8_t *out)
+{
+	unsigned ki, si;
+	uint8_t *aes_key = out;
+#warning DONT USE DEFAULT AES KEY GENERATE CODE
+	//debug_puts("AES KEY: ");
+	for (ki = 0; ki < 16; ki++) {
+		aes_key[ki] = ((seed0 / 4096) + seed1);
+		for (si = 0; si < strlen(FLASH_KEY); si++) {
+			aes_key[ki] = crc16_ccitt_byte(
+				aes_key[ki], str[(si + ki) % strlen(str)]);
+		}
+		//debug_puthex(aes_key[ki]);
+	}
+	//debug_cr();
+}
+
 bool iap_flash_commit(void)
 {
+	uint8_t aes_key[16];
+	uint8_t aes_buf[16];
 	if ((flash_paddr + sizeof(flash_pbuf)) > (APP1_BASE + APP1_SIZE)) {
-		return false;
+		goto error;
+	}
+
+	uint16_t idx;
+	idx = 0;
+	while (idx < 4096) {
+		if ((idx % 2048) == 0) {
+			aes_key_regenerate(FLASH_KEY, (flash_paddr / 4096), idx,
+					   aes_key);
+		}
+		LL_Decrypt(aes_key, &flash_pbuf[idx], &aes_buf[0]);
+		memcpy(&flash_pbuf[idx], &aes_buf[0], 16);
+		idx += 16;
 	}
 	if (memcmp((void *)flash_paddr, flash_pbuf, sizeof(flash_pbuf)) == 0) {
 		// SKIP FLASH CONTENT IS SAME
 		goto done;
 	}
 	if (FLASH_ROM_ERASE(flash_paddr, sizeof(flash_pbuf)) != SUCCESS) {
-		return false;
+		goto error;
 	}
 	if (FLASH_ROM_WRITE(flash_paddr, flash_pbuf, sizeof(flash_pbuf)) !=
 	    SUCCESS) {
-		return false;
+		goto error;
 	}
 	if (memcmp((void *)flash_paddr, flash_pbuf, sizeof(flash_pbuf)) != 0) {
-		return false;
+		goto error;
 	}
 done:
+	memset(aes_key, 0x00, sizeof(aes_key));
 	memset(flash_pbuf, 0x00, sizeof(flash_pbuf));
 	flash_paddr += sizeof(flash_pbuf);
 	flash_pidx = 0;
 	return true;
+error:
+	memset(aes_key, 0x00, sizeof(aes_key));
+	memset(flash_pbuf, 0x00, sizeof(flash_pbuf));
+	return false;
 }
 
 bool iap_flash_write(uint8_t c)

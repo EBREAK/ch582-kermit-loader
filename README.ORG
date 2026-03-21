@@ -113,6 +113,12 @@ https://github.com/EBREAK/ch582-cdc-acm/blob/master/startup_CH583.S
 
 https://github.com/EBREAK/ch582-cdc-acm/blob/master/Link.ld
 
+** APP ENCRYPT
+
+FIRMWARE ON LINK IS ENCRYPTED
+
+DONT USE DEFAULT FLASH KEY AND DEFAULT AES KEY GENERATE CODE
+
 ** APP EXAMPLE
 
 THESE PROJECT USE THIS BOOTLOADER:
