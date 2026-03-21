@@ -1,0 +1,2 @@
+SUBSYSTEM=="usb", ATTR{idVendor}="1234", ATTR{idProduct}=="5678", GROUP="dialout"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1234", ATTRS{idProduct}=="5678", GROUP="dialout"
