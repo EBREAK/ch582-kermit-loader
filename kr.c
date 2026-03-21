@@ -17,6 +17,7 @@ void kr_link_send(uint8_t *buf, uint8_t len)
 	UART1_SendString(buf, len);
 	usbdev_acm_send(buf, len);
 	usbdev_hid_send(buf, len);
+	usbdev_vendor_send(buf, len);
 }
 
 static void kermit_fhdr_cb(struct kermit_context *kctx)

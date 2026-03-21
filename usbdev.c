@@ -6,12 +6,29 @@ uint8_t *pEP5_RAM_Addr;
 #define pEP5_OUT_DataBuf (pEP5_RAM_Addr)
 #define pEP5_IN_DataBuf (pEP5_RAM_Addr + 64)
 
+#define EP6_GetINSta() (R8_UEP6_CTRL & UEP_T_RES_NAK)
+void DevEP6_OUT_Deal(uint8_t l);
+uint8_t *pEP6_RAM_Addr;
+#define pEP6_OUT_DataBuf (pEP6_RAM_Addr)
+#define pEP6_IN_DataBuf (pEP6_RAM_Addr + 64)
+
+void DevEP6_IN_Deal(uint8_t l)
+{
+	R8_UEP6_T_LEN = l;
+	R8_UEP6_CTRL = (R8_UEP6_CTRL & ~MASK_UEP_T_RES) | UEP_T_RES_ACK;
+}
+
+void DevEP7_OUT_Deal(uint8_t l);
+uint8_t *pEP7_RAM_Addr;
+#define pEP7_OUT_DataBuf (pEP7_RAM_Addr)
+#define pEP7_IN_DataBuf (pEP7_RAM_Addr + 64)
+
 #define DevEP0SIZE 0x40
 
 // 支持的最大接口数量
-#define USB_INTERFACE_MAX_NUM 3
+#define USB_INTERFACE_MAX_NUM 4
 // 接口号的最大值
-#define USB_INTERFACE_MAX_INDEX 2
+#define USB_INTERFACE_MAX_INDEX 3
 
 // 设备描述符
 const uint8_t MyDevDescr[] = {
@@ -38,9 +55,9 @@ const uint8_t MyCfgDescr[] = {
 	// ========== Configuration Descriptor (9 bytes) ==========
 	0x09, // bLength: 描述符长度（9字节）
 	0x02, // bDescriptorType: CONFIGURATION (0x02)
-	0x6B,
-	0x00, // wTotalLength: 配置描述符集合总长度 = 107 字节
-	0x03, // bNumInterfaces: 3个接口（0~2）
+	0x82,
+	0x00, // wTotalLength: 配置描述符集合总长度 = 130 字节
+	0x04, // bNumInterfaces: 4个接口（0~3）
 	0x01, // bConfigurationValue: 配置编号（1）
 	0x00, // iConfiguration: 字符串描述符索引（无）
 	0x80, // bmAttributes: 总线供电 (0x80)，无远程唤醒
@@ -171,6 +188,32 @@ const uint8_t MyCfgDescr[] = {
 	0x40,
 	0x00, // wMaxPacketSize: 64字节
 	0x01, // bInterval: 轮询间隔 = 1 ms
+
+	0x09, // bLength
+	0x04, // bDescriptorType (Interface)
+	0x03, // bInterfaceNumber 3
+	0x00, // bAlternateSetting
+	0x02, // bNumEndpoints 2
+	0xFF, // bInterfaceClass
+	0xFF, // bInterfaceSubClass
+	0xFF, // bInterfaceProtocol
+	0x00, // iInterface (String Index)
+
+	0x07, // bLength
+	0x05, // bDescriptorType (Endpoint)
+	0x86, // bEndpointAddress (IN/D2H)
+	0x02, // bmAttributes (Bulk)
+	0x40,
+	0x00, // wMaxPacketSize 64
+	0x00, // bInterval 0 (unit depends on device speed)
+
+	0x07, // bLength
+	0x05, // bDescriptorType (Endpoint)
+	0x07, // bEndpointAddress (OUT/H2D)
+	0x02, // bmAttributes (Bulk)
+	0x40,
+	0x00, // wMaxPacketSize 64
+	0x00, // bInterval 0 (unit depends on device speed)
 };
 
 // 语言描述符
@@ -253,6 +296,10 @@ __attribute__((
 	aligned(4))) uint8_t EP3_Databuf[64 + 64]; //ep3_out(64)+ep3_in(64)
 __attribute__((
 	aligned(4))) uint8_t EP5_Databuf[64 + 64]; //ep5_out(64)+ep5_in(64)
+__attribute__((
+	aligned(4))) uint8_t EP6_Databuf[64 + 64]; //ep6_out(64)+ep6_in(64)
+__attribute__((
+	aligned(4))) uint8_t EP7_Databuf[64 + 64]; //ep7_out(64)+ep7_in(64)
 
 #define DEF_USB_SET_LINE_CODING 0x20
 #define DEF_USB_GET_LINE_CODING 0x21
@@ -392,6 +439,36 @@ void USB_DevTransProcess(void)
 				R8_UEP5_CTRL ^= RB_UEP_T_TOG;
 				R8_UEP5_CTRL =
 					(R8_UEP5_CTRL & ~MASK_UEP_T_RES) |
+					UEP_T_RES_NAK;
+				break;
+
+			case UIS_TOKEN_OUT | 6: {
+				if (R8_USB_INT_ST & RB_UIS_TOG_OK) {
+					R8_UEP6_CTRL ^= RB_UEP_R_TOG;
+					len = R8_USB_RX_LEN;
+					DevEP6_OUT_Deal(len);
+				}
+			} break;
+
+			case UIS_TOKEN_IN | 6:
+				R8_UEP6_CTRL ^= RB_UEP_T_TOG;
+				R8_UEP6_CTRL =
+					(R8_UEP6_CTRL & ~MASK_UEP_T_RES) |
+					UEP_T_RES_NAK;
+				break;
+
+			case UIS_TOKEN_OUT | 7: {
+				if (R8_USB_INT_ST & RB_UIS_TOG_OK) {
+					R8_UEP7_CTRL ^= RB_UEP_R_TOG;
+					len = R8_USB_RX_LEN;
+					DevEP7_OUT_Deal(len);
+				}
+			} break;
+
+			case UIS_TOKEN_IN | 7:
+				R8_UEP7_CTRL ^= RB_UEP_T_TOG;
+				R8_UEP7_CTRL =
+					(R8_UEP7_CTRL & ~MASK_UEP_T_RES) |
 					UEP_T_RES_NAK;
 				break;
 
@@ -577,6 +654,34 @@ void USB_DevTransProcess(void)
 					{
 						switch ((pSetupReqPak->wIndex) &
 							0xff) {
+						case 0x87:
+							R8_UEP7_CTRL =
+								(R8_UEP7_CTRL &
+								 ~(RB_UEP_T_TOG |
+								   MASK_UEP_T_RES)) |
+								UEP_T_RES_NAK;
+							break;
+						case 0x07:
+							R8_UEP7_CTRL =
+								(R8_UEP7_CTRL &
+								 ~(RB_UEP_R_TOG |
+								   MASK_UEP_R_RES)) |
+								UEP_R_RES_ACK;
+							break;
+						case 0x86:
+							R8_UEP6_CTRL =
+								(R8_UEP6_CTRL &
+								 ~(RB_UEP_T_TOG |
+								   MASK_UEP_T_RES)) |
+								UEP_T_RES_NAK;
+							break;
+						case 0x06:
+							R8_UEP6_CTRL =
+								(R8_UEP6_CTRL &
+								 ~(RB_UEP_R_TOG |
+								   MASK_UEP_R_RES)) |
+								UEP_R_RES_ACK;
+							break;
 						case 0x85:
 							R8_UEP5_CTRL =
 								(R8_UEP5_CTRL &
@@ -670,6 +775,34 @@ void USB_DevTransProcess(void)
 					    USB_REQ_RECIP_ENDP) {
 						/* 端点 */
 						switch (pSetupReqPak->wIndex) {
+						case 0x87:
+							R8_UEP7_CTRL =
+								(R8_UEP7_CTRL &
+								 ~(RB_UEP_T_TOG |
+								   MASK_UEP_T_RES)) |
+								UEP_T_RES_STALL;
+							break;
+						case 0x07:
+							R8_UEP7_CTRL =
+								(R8_UEP7_CTRL &
+								 ~(RB_UEP_R_TOG |
+								   MASK_UEP_R_RES)) |
+								UEP_R_RES_STALL;
+							break;
+						case 0x86:
+							R8_UEP6_CTRL =
+								(R8_UEP6_CTRL &
+								 ~(RB_UEP_T_TOG |
+								   MASK_UEP_T_RES)) |
+								UEP_T_RES_STALL;
+							break;
+						case 0x06:
+							R8_UEP6_CTRL =
+								(R8_UEP6_CTRL &
+								 ~(RB_UEP_R_TOG |
+								   MASK_UEP_R_RES)) |
+								UEP_R_RES_STALL;
+							break;
 						case 0x85:
 							R8_UEP5_CTRL =
 								(R8_UEP5_CTRL &
@@ -774,6 +907,44 @@ void USB_DevTransProcess(void)
 						/* 端点 */
 						pEP0_DataBuf[0] = 0x00;
 						switch (pSetupReqPak->wIndex) {
+						case 0x87:
+							if ((R8_UEP7_CTRL &
+							     (RB_UEP_T_TOG |
+							      MASK_UEP_T_RES)) ==
+							    UEP_T_RES_STALL) {
+								pEP0_DataBuf[0] =
+									0x01;
+							}
+							break;
+
+						case 0x07:
+							if ((R8_UEP7_CTRL &
+							     (RB_UEP_R_TOG |
+							      MASK_UEP_R_RES)) ==
+							    UEP_R_RES_STALL) {
+								pEP0_DataBuf[0] =
+									0x01;
+							}
+							break;
+						case 0x86:
+							if ((R8_UEP6_CTRL &
+							     (RB_UEP_T_TOG |
+							      MASK_UEP_T_RES)) ==
+							    UEP_T_RES_STALL) {
+								pEP0_DataBuf[0] =
+									0x01;
+							}
+							break;
+
+						case 0x06:
+							if ((R8_UEP6_CTRL &
+							     (RB_UEP_R_TOG |
+							      MASK_UEP_R_RES)) ==
+							    UEP_R_RES_STALL) {
+								pEP0_DataBuf[0] =
+									0x01;
+							}
+							break;
 						case 0x85:
 							if ((R8_UEP5_CTRL &
 							     (RB_UEP_T_TOG |
@@ -927,6 +1098,8 @@ void USB_DevTransProcess(void)
 		R8_UEP3_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
 		R8_UEP4_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
 		R8_UEP5_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
+		R8_UEP6_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
+		R8_UEP7_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
 		R8_USB_INT_FG = RB_UIF_BUS_RST;
 	} else if (intflag & RB_UIF_SUSPEND) {
 		if (R8_USB_MIS_ST & RB_UMS_SUSPEND) {
@@ -1056,6 +1229,35 @@ void DevEP5_OUT_Deal(uint8_t l)
 	}
 }
 
+__aligned(4) uint8_t usbdev_vendor_rxfifo_buf[128];
+struct fifo8 usbdev_vendor_rxfifo = {
+	.buf = &usbdev_vendor_rxfifo_buf[0],
+	.mask = 128 - 1,
+	.head = 0,
+	.tail = 0,
+};
+
+__aligned(4) uint8_t usbdev_vendor_txfifo_buf[128];
+struct fifo8 usbdev_vendor_txfifo = {
+	.buf = &usbdev_vendor_txfifo_buf[0],
+	.mask = 128 - 1,
+	.head = 0,
+	.tail = 0,
+};
+
+void DevEP6_OUT_Deal(uint8_t l)
+{ /* 用户可自定义 */
+}
+
+void DevEP7_OUT_Deal(uint8_t l)
+{ /* 用户可自定义 */
+	uint8_t i;
+
+	for (i = 0; i < l; i++) {
+		fifo8_push(&usbdev_vendor_rxfifo, pEP7_OUT_DataBuf[i]);
+	}
+}
+
 /*********************************************************************
  * @fn      USB_IRQHandler
  *
@@ -1076,12 +1278,16 @@ void usbdev_init(void)
 	fifo8_reset(&usbdev_acm_txfifo);
 	fifo8_reset(&usbdev_hid_rxfifo);
 	fifo8_reset(&usbdev_hid_txfifo);
+	fifo8_reset(&usbdev_vendor_rxfifo);
+	fifo8_reset(&usbdev_vendor_txfifo);
 
 	pEP0_RAM_Addr = EP0_Databuf;
 	pEP1_RAM_Addr = EP1_Databuf;
 	pEP2_RAM_Addr = EP2_Databuf;
 	pEP3_RAM_Addr = EP3_Databuf;
 	pEP5_RAM_Addr = EP5_Databuf;
+	pEP6_RAM_Addr = EP6_Databuf;
+	pEP7_RAM_Addr = EP7_Databuf;
 
 	R8_USB_CTRL = 0x00; // 先设定模式,取消 RB_UC_CLR_ALL
 
@@ -1089,13 +1295,16 @@ void usbdev_init(void)
 			RB_UEP1_TX_EN; // 端点4 OUT+IN,端点1 OUT+IN
 	R8_UEP2_3_MOD = RB_UEP2_RX_EN | RB_UEP2_TX_EN | RB_UEP3_RX_EN |
 			RB_UEP3_TX_EN; // 端点2 OUT+IN,端点3 OUT+IN
-	R8_UEP567_MOD = RB_UEP5_TX_EN | RB_UEP5_RX_EN;
+	R8_UEP567_MOD = RB_UEP5_TX_EN | RB_UEP5_RX_EN | RB_UEP6_TX_EN |
+			RB_UEP6_RX_EN | RB_UEP7_TX_EN | RB_UEP7_RX_EN;
 
 	R16_UEP0_DMA = (uint16_t)(uint32_t)pEP0_RAM_Addr;
 	R16_UEP1_DMA = (uint16_t)(uint32_t)pEP1_RAM_Addr;
 	R16_UEP2_DMA = (uint16_t)(uint32_t)pEP2_RAM_Addr;
 	R16_UEP3_DMA = (uint16_t)(uint32_t)pEP3_RAM_Addr;
 	R16_UEP5_DMA = (uint16_t)(uint32_t)pEP5_RAM_Addr;
+	R16_UEP6_DMA = (uint16_t)(uint32_t)pEP6_RAM_Addr;
+	R16_UEP7_DMA = (uint16_t)(uint32_t)pEP7_RAM_Addr;
 
 	R8_UEP0_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
 	R8_UEP1_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK | RB_UEP_AUTO_TOG;
@@ -1103,6 +1312,8 @@ void usbdev_init(void)
 	R8_UEP3_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK | RB_UEP_AUTO_TOG;
 	R8_UEP4_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK;
 	R8_UEP5_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK | RB_UEP_AUTO_TOG;
+	R8_UEP6_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK | RB_UEP_AUTO_TOG;
+	R8_UEP7_CTRL = UEP_R_RES_ACK | UEP_T_RES_NAK | RB_UEP_AUTO_TOG;
 
 	R8_USB_DEV_AD = 0x00;
 	R8_USB_CTRL =
@@ -1130,6 +1341,15 @@ void usbdev_hid_send(uint8_t *buf, int len)
 {
 	while (len > 0) {
 		fifo8_push(&usbdev_hid_txfifo, buf[0]);
+		buf += 1;
+		len -= 1;
+	}
+}
+
+void usbdev_vendor_send(uint8_t *buf, int len)
+{
+	while (len > 0) {
+		fifo8_push(&usbdev_vendor_txfifo, buf[0]);
 		buf += 1;
 		len -= 1;
 	}
@@ -1181,6 +1401,28 @@ void usbdev_task(void)
 		}
 		//debug_putc(c);
 		//usbdev_hid_send(&c, 1);
+		kermit_handle_char(kctx, c);
+		kermit_handle_rxpkt(kctx);
+	} while (1);
+
+	if (EP6_GetINSta()) {
+		i = 0;
+		while (i < 63) {
+			if (fifo8_pop(&usbdev_vendor_txfifo,
+				      &pEP6_IN_DataBuf[i]) == false) {
+				break;
+			}
+			i += 1;
+		}
+		DevEP6_IN_Deal(i);
+	}
+	do {
+		if (fifo8_pop(&usbdev_vendor_rxfifo, &c) == false) {
+			break;
+		}
+
+		//debug_putc(c);
+		//usbdev_vendor_send(&c, 1);
 		kermit_handle_char(kctx, c);
 		kermit_handle_rxpkt(kctx);
 	} while (1);
