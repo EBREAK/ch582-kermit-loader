@@ -123,7 +123,7 @@ DONT USE DEFAULT FLASH KEY AND DEFAULT AES KEY GENERATE CODE
 
 THESE PROJECT USE THIS BOOTLOADER:
 
-https://github.com/ebreak/ch582-cdc-acm
+https://github.com/ebreak/ch582-usb-bridge
 
 ** LICENSE
 
