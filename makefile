@@ -60,6 +60,8 @@ SRCS += \
 	debug.c \
 	uart.c \
 	usbdev.c \
+	bleperi.c \
+	gatts_spp.c \
 	kermit.c \
 	kermit_test.c \
 	crc.c \

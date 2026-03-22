@@ -1,9 +1,11 @@
 #include "kr.h"
 #include "uart.h"
 #include "usbdev.h"
+#include "gatts_spp.h"
 #include "bootloader.h"
 #include "crc.h"
 #include "config.h"
+
 
 #include "CH58x_common.h"
 
@@ -24,6 +26,7 @@ void kr_link_send(uint8_t *buf, uint8_t len)
 	usbdev_acm_send(buf, len);
 	usbdev_hid_send(buf, len);
 	usbdev_vendor_send(buf, len);
+	gatts_spp_d2h_send(buf, len);
 }
 
 static void kermit_fhdr_cb(struct kermit_context *kctx)
