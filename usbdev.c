@@ -561,20 +561,12 @@ void USB_DevTransProcess(void)
 						switch ((pSetupReqPak->wIndex) &
 							0xff) {
 						/* 选择接口 */
-						case 0:
+						case 2:
 							pDescr =
 								(uint8_t *)(&MyCfgDescr
-										    [18]);
+										    [84]);
 							len = 9;
 							break;
-
-						case 1:
-							pDescr =
-								(uint8_t *)(&MyCfgDescr
-										    [43]);
-							len = 9;
-							break;
-
 						default:
 							/* 不支持的字符串描述符 */
 							errflag = 0xff;
