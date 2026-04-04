@@ -4,7 +4,7 @@ OD = $(CROSS_COMPILE)objdump
 OC = $(CROSS_COMPILE)objcopy
 SZ = $(CROSS_COMPILE)size
 
-FW_NAME ?= boot
+FW_NAME ?= ch582-kermit-loader
 
 CH583_SDK ?= ./EVT/EXAM/
 
